@@ -22,6 +22,10 @@ register_test(raft_partition_during_promotion correctness 12 raft_partition_test
 register_test(raft_synchronous_step_down correctness 12 raft_partition_test step-down)
 register_test(raft_self_removal_with_in_flight_write correctness 12 raft_partition_test self-removal)
 
+add_executable(client_retry_test integration/client_retry_test.cpp)
+target_link_libraries(client_retry_test PRIVATE tinyraftkv_client tinyraftkv_proto)
+register_test(client_retries_timeout_on_another_endpoint integration 12 client_retry_test)
+
 add_executable(runtime_failure_test integration/runtime_failure_test.cpp)
 target_link_libraries(runtime_failure_test PRIVATE tinyraftkv_node)
 register_test(runtime_storage_failure integration 12 runtime_failure_test)

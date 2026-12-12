@@ -16,3 +16,7 @@ add_library(tinyraftkv_node STATIC
 )
 target_include_directories(tinyraftkv_node PUBLIC "${PROJECT_SOURCE_DIR}")
 target_link_libraries(tinyraftkv_node PRIVATE tinyraftkv_proto RocksDB::rocksdb)
+
+add_library(tinyraftkv_client STATIC client/client.cpp)
+target_include_directories(tinyraftkv_client PUBLIC "${PROJECT_SOURCE_DIR}")
+target_link_libraries(tinyraftkv_client PRIVATE tinyraftkv_proto)
