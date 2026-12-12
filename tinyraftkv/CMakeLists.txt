@@ -1,6 +1,12 @@
 add_library(tinyraftkv_node STATIC
   kv/write_command.cpp
+  raft/node.cpp
+  raft/election.cpp
+  raft/membership.cpp
+  raft/read_index.cpp
+  raft/replication.cpp
   raft/replicated_log.cpp
+  raft/snapshot_transfer.cpp
   rpc/raft_message_codec.cpp
   rpc/raft_transport.cpp
   storage/kv_state_machine.cpp
