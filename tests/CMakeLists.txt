@@ -71,6 +71,26 @@ add_executable(concurrent_writes_test stress/concurrent_writes_test.cpp)
 target_link_libraries(concurrent_writes_test PRIVATE test_cluster)
 register_test(concurrent_writes_survive_failover stress 30 concurrent_writes_test ${server})
 
+find_program(GO_EXECUTABLE NAMES go REQUIRED)
+set(linearizability_directory ${CMAKE_CURRENT_SOURCE_DIR}/linearizability)
+set(porcupine_checker ${CMAKE_CURRENT_BINARY_DIR}/porcupine_checker)
+add_custom_command(
+  OUTPUT ${porcupine_checker}
+  COMMAND ${GO_EXECUTABLE} build -trimpath -buildvcs=false -o ${porcupine_checker} .
+  WORKING_DIRECTORY ${linearizability_directory}
+  DEPENDS
+    ${linearizability_directory}/main.go
+    ${linearizability_directory}/history.go
+    ${linearizability_directory}/model.go
+    ${linearizability_directory}/go.mod
+    ${linearizability_directory}/go.sum
+  VERBATIM
+)
+add_custom_target(porcupine_checker_build ALL DEPENDS ${porcupine_checker})
+add_test(NAME linearizability_model COMMAND ${GO_EXECUTABLE} test ./...)
+set_tests_properties(linearizability_model PROPERTIES
+  LABELS correctness TIMEOUT 30 WORKING_DIRECTORY ${linearizability_directory})
+
 add_executable(kv_benchmark EXCLUDE_FROM_ALL performance/kv_benchmark.cpp)
 target_link_libraries(kv_benchmark PRIVATE test_cluster)
 add_custom_target(benchmark COMMAND kv_benchmark ${server} USES_TERMINAL)
