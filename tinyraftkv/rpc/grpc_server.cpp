@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cstdio>
 #include <exception>
+#include <format>
 #include <print>
 #include <stdexcept>
 #include <tinyraftkv/kv/write_command.hpp>
@@ -122,6 +123,10 @@ class KvService final : public kv::KV::Service {
             return reply(status, kv::STATUS_OK);
           case kv::WriteResult::kStale:
             return reply(status, kv::STATUS_STALE_REQUEST, "stale write sequence");
+          case kv::WriteResult::kValueTooLarge:
+            return reply(status,
+                         kv::STATUS_INVALID_REQUEST,
+                         std::format("appended value exceeds {} bytes", kv::kMaxValueBytes));
           case kv::WriteResult::kConflict:
             return reply(
               status, kv::STATUS_REQUEST_CONFLICT, "write identity already used with a different payload");

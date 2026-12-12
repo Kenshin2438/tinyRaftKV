@@ -73,6 +73,9 @@ func keyValueModel() porcupine.Model {
 }
 
 func applyWrite(state kvState, input Input) kvState {
+	if input.Operation == "append" {
+		return kvState{Found: true, Value: state.Value + input.Value}
+	}
 	if input.Operation == "delete" {
 		return kvState{}
 	}

@@ -67,9 +67,13 @@ auto run(int argc, char** argv) -> int {
 
   ArgumentParser put("put", "", kHelpOnly);
   put.add_description("Set a key");
-  put.add_argument("key");
-  put.add_argument("value");
-  add_identity_arguments(put);
+  ArgumentParser append("append", "", kHelpOnly);
+  append.add_description("Append to a key, creating it if absent");
+  for (auto* command : {&put, &append}) {
+    command->add_argument("key");
+    command->add_argument("value");
+    add_identity_arguments(*command);
+  }
 
   ArgumentParser get("get", "", kHelpOnly);
   get.add_description("Get a key (exit 2 if missing)");
@@ -92,7 +96,7 @@ auto run(int argc, char** argv) -> int {
   remove_node.add_description("Remove a cluster node");
   remove_node.add_argument("node-id").scan<'u', raft::NodeId>();
 
-  for (auto* command : {&put, &get, &erase, &status, &add_node, &remove_node}) {
+  for (auto* command : {&put, &append, &get, &erase, &status, &add_node, &remove_node}) {
     app.add_subparser(*command);
   }
   app.parse_args(argc, argv);
@@ -104,6 +108,10 @@ auto run(int argc, char** argv) -> int {
   client::Client client{{address}};
   if (app.is_subcommand_used(put)) {
     value_or_throw(client.put(put.get("key"), put.get("value"), read_identity(put)));
+    return EXIT_SUCCESS;
+  }
+  if (app.is_subcommand_used(append)) {
+    value_or_throw(client.append(append.get("key"), append.get("value"), read_identity(append)));
     return EXIT_SUCCESS;
   }
   if (app.is_subcommand_used(get)) {

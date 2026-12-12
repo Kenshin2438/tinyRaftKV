@@ -60,6 +60,7 @@ set(server $<TARGET_FILE:tinyraftkv_server>)
 add_executable(cluster_test integration/cluster_test.cpp)
 target_link_libraries(cluster_test PRIVATE test_cluster)
 register_test(snapshot_promotion integration 60 cluster_test ${server} snapshot)
+register_test(large_append_round_trip integration 30 cluster_test ${server} large-append)
 register_test(learner_joins_with_only_local_address integration 30 cluster_test ${server} local)
 register_test(learner_joins_via_follower integration 30 cluster_test ${server} follower)
 

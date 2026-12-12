@@ -7,6 +7,13 @@ message PutCommand {
   string value = 2;
 }
 
+message AppendCommand {
+  string key = 1;
+  string value = 2;
+  // 由服务端写入日志；旧日志的零值保留原有追加语义。
+  uint64 max_value_bytes = 3;
+}
+
 message DeleteCommand {
   string key = 1;
 }
@@ -22,6 +29,7 @@ message Command {
   oneof operation {
     PutCommand put = 1;
     DeleteCommand delete = 2;
+    AppendCommand append = 4;
   }
   WriteIdentity identity = 3;
 }

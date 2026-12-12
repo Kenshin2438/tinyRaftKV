@@ -121,7 +121,7 @@ func operationsFromEvents(events []porcupine.Event) ([]porcupine.Operation, erro
 
 func validateInput(input Input) error {
 	switch input.Operation {
-	case "put":
+	case "put", "append":
 		return nil
 	case "get", "delete":
 		if input.Value != "" {

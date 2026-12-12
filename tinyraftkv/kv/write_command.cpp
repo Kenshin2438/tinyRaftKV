@@ -10,7 +10,7 @@ namespace {
 
 auto write_error(const Command& command) -> const char* {
   if (command.operation_case() == Command::OPERATION_NOT_SET) {
-    return "write requires a put or delete operation";
+    return "write requires a put, append or delete operation";
   }
   const auto& identity = command.identity();
   if (command.has_identity() &&
@@ -22,7 +22,10 @@ auto write_error(const Command& command) -> const char* {
 
 }  // namespace
 
-auto encode_write(const Command& command) -> std::expected<std::vector<std::byte>, std::string> {
+auto encode_write(Command command) -> std::expected<std::vector<std::byte>, std::string> {
+  if (command.has_append()) {
+    command.mutable_append()->set_max_value_bytes(kMaxValueBytes);
+  }
   if (const auto* error = write_error(command)) {
     return std::unexpected(error);
   }

@@ -49,8 +49,13 @@ void concurrent_writes_survive_failover(const std::string& program) {
     confirmed.append_range(writer.get());
   }
 
+  const client::WriteIdentity identity{"retry-after-failover", 1};
+  client::Client              original{{cluster.endpoint(leader)}};
+  require(original.append("append", "once", identity));
   cluster.stop(leader);
   client::Client survivor{{cluster.endpoint(cluster.wait_for_leader())}};
+  require(survivor.append("append", "once", identity));
+  check(require(survivor.get("append")) == "once", "duplicate append after leader change");
   for (const auto& [key, value] : confirmed) {
     check(require(survivor.get(key)) == value, "confirmed state changed after failover: " + key);
   }

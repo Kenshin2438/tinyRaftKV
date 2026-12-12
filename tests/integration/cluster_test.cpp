@@ -54,6 +54,16 @@ void learner_restart(const std::string& program, bool include_follower) {
   check(require(survivor.get("key")) == "after", "read did not observe the new majority's write");
 }
 
+void large_append(const std::string& program) {
+  test::Cluster     cluster{program, 3};
+  Client            client{{cluster.endpoint(cluster.wait_for_leader())}};
+  const std::string chunk(2 * 1024 * 1024, 'x');
+  require(client.put("append", "prefix"));
+  require(client.append("append", chunk));
+  require(client.append("append", chunk));
+  check(require(client.get("append")) == "prefix" + chunk + chunk, "large append result truncated");
+}
+
 void snapshot_promotion(const std::string& program) {
   test::Cluster     cluster{program, 1};
   const auto        leader = cluster.wait_for_leader();
@@ -97,6 +107,10 @@ int main(int argc, char** argv) {
   return tinyraftkv::test::run([&] {
     check(argc == 3, "server path and scenario required");
     const std::string_view scenario = argv[2];
+    if (scenario == "large-append") {
+      large_append(argv[1]);
+      return;
+    }
     if (scenario == "snapshot") {
       snapshot_promotion(argv[1]);
       return;

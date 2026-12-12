@@ -10,6 +10,7 @@
 #include <mutex>
 #include <random>
 #include <stdexcept>
+#include <tinyraftkv/kv/write_command.hpp>
 #include <type_traits>
 #include <utility>
 
@@ -32,9 +33,13 @@ auto call_rpc(const std::string&        address,
               const Request&            request,
               grpc::Status (Stub::*method)(grpc::ClientContext*, const Request&, Response*))
   -> std::expected<Response, ClientError> {
-  constexpr bool membership = std::is_same_v<Request, proto::MembershipRequest>;
-  const auto     now        = std::chrono::system_clock::now();
-  auto           channel    = grpc::CreateChannel(address, grpc::InsecureChannelCredentials());
+  constexpr bool         membership = std::is_same_v<Request, proto::MembershipRequest>;
+  const auto             now        = std::chrono::system_clock::now();
+  grpc::ChannelArguments options;
+  if constexpr (std::is_same_v<Request, kv::GetRequest>) {
+    options.SetMaxReceiveMessageSize(kv::kMaxGetResponseBytes);
+  }
+  auto channel = grpc::CreateCustomChannel(address, grpc::InsecureChannelCredentials(), options);
   if constexpr (membership) {
     // 成员变更没有去重身份，只有发送前的连接失败可以安全切换端点。
     if (!channel->WaitForConnected(now + std::min(500ms, timeout))) {
@@ -193,6 +198,14 @@ auto Client::put(std::string_view key, std::string_view value, std::optional<Wri
   kv::Command request;
   request.mutable_put()->set_key(std::string(key));
   request.mutable_put()->set_value(std::string(value));
+  return impl_->write(std::move(request), std::move(identity));
+}
+
+auto Client::append(std::string_view key, std::string_view value, std::optional<WriteIdentity> identity)
+  -> std::expected<void, ClientError> {
+  kv::Command request;
+  request.mutable_append()->set_key(std::string(key));
+  request.mutable_append()->set_value(std::string(value));
   return impl_->write(std::move(request), std::move(identity));
 }
 

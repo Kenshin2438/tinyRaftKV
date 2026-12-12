@@ -42,6 +42,10 @@ class Client {
                          std::string_view             value,
                          std::optional<WriteIdentity> identity = std::nullopt)
     -> std::expected<void, ClientError>;
+  [[nodiscard]] auto append(std::string_view             key,
+                            std::string_view             value,
+                            std::optional<WriteIdentity> identity = std::nullopt)
+    -> std::expected<void, ClientError>;
   [[nodiscard]] auto get(std::string_view key) -> std::expected<std::optional<std::string>, ClientError>;
   [[nodiscard]] auto erase(std::string_view key, std::optional<WriteIdentity> identity = std::nullopt)
     -> std::expected<void, ClientError>;

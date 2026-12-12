@@ -32,6 +32,19 @@ func TestKeyValueModelAcceptsSequentialHistory(t *testing.T) {
 	}
 }
 
+func TestAppendOnce(t *testing.T) {
+	for value, expected := range map[string]porcupine.CheckResult{"ab": porcupine.Ok, "abb": porcupine.Illegal, "b": porcupine.Illegal} {
+		events := []porcupine.Event{
+			call(0, Input{Operation: "append", Value: "a"}), result(0, Output{OK: true}),
+			call(1, Input{Operation: "append", Value: "b"}), result(1, Output{OK: true}),
+			call(2, Input{Operation: "get"}), result(2, Output{Found: true, Value: value}),
+		}
+		if actual := porcupine.CheckOperationsTimeout(keyValueModel(), mustOperations(t, events), time.Second); actual != expected {
+			t.Fatalf("read %q: %s, expected %s", value, actual, expected)
+		}
+	}
+}
+
 func TestKeyValueModelRejectsStaleRead(t *testing.T) {
 	events := []porcupine.Event{
 		call(0, Input{Operation: "put", Key: "key", Value: "new"}),
