@@ -17,6 +17,7 @@ find_package(RocksDB CONFIG REQUIRED)
 
 add_subdirectory(proto)
 add_subdirectory(tinyraftkv)
+add_subdirectory(apps)
 
 include(CTest)
 if(BUILD_TESTING)

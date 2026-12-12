@@ -9,6 +9,8 @@ add_library(tinyraftkv_node STATIC
   raft/snapshot_transfer.cpp
   rpc/raft_message_codec.cpp
   rpc/raft_transport.cpp
+  rpc/grpc_server.cpp
+  runtime/node_runtime.cpp
   storage/kv_state_machine.cpp
   storage/raft_store.cpp
 )
