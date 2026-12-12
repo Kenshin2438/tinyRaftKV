@@ -204,12 +204,14 @@ void RaftLog::visit_configurations(LogIndex                     after,
 }
 
 auto RaftLog::maybe_compact(const PeerAddresses& initial_configuration) -> bool {
-  constexpr auto entry_threshold = 1000;
-  const auto&    previous        = snapshot_metadata();
-  const auto     compacted       = previous ? previous->last_included_index : 0;
+  if (snapshot_interval_ == 0) {
+    return false;
+  }
+  const auto& previous  = snapshot_metadata();
+  const auto  compacted = previous ? previous->last_included_index : 0;
   // 快照超限也计入生成间隔，直到更新的快照替代它。
   const auto retry_from = std::max(compacted, last_oversized_snapshot_index_);
-  if (applied_ <= retry_from || applied_ - retry_from < entry_threshold) {
+  if (applied_ <= retry_from || applied_ - retry_from < snapshot_interval_) {
     return false;
   }
   // 当前成员配置可能还未提交；快照只记录已应用的配置。

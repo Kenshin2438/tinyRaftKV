@@ -8,12 +8,12 @@
 
 namespace tinyraftkv::raft {
 
-Node::Node(RaftStore& storage, Send send, StateMachine& state_machine)
+Node::Node(RaftStore& storage, Send send, StateMachine& state_machine, LogIndex snapshot_interval)
     : bootstrap_(storage.bootstrap()),
       initial_configuration_(bootstrap_.joining ? PeerAddresses{} : bootstrap_.peers),
       storage_(storage),
       send_(std::move(send)),
-      log_(storage, state_machine),
+      log_(storage, state_machine, snapshot_interval),
       membership_(bootstrap_.id) {
   const auto hard_state = storage_.hard_state();
   current_term_         = hard_state.term;

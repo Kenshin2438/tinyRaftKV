@@ -21,7 +21,10 @@ class Node {
   static constexpr auto kTickInterval = std::chrono::milliseconds{10};
   using Send = std::move_only_function<void(NodeId, std::string_view, const PeerRequest&)>;
 
-  Node(RaftStore& storage, Send send, StateMachine& state_machine);
+  Node(RaftStore&    storage,
+       Send          send,
+       StateMachine& state_machine,
+       LogIndex      snapshot_interval = kDefaultSnapshotInterval);
 
   Node(const Node&)                    = delete;
   auto operator=(const Node&) -> Node& = delete;

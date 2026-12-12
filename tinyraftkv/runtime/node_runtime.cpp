@@ -47,14 +47,15 @@ constexpr auto timeout() -> std::unexpected<RequestError> {
 }  // namespace
 
 struct NodeRuntime::Impl {
-  Impl(raft::RaftStore& storage, raft::StateMachine& state_machine)
+  Impl(raft::RaftStore& storage, raft::StateMachine& state_machine, raft::LogIndex snapshot_interval)
       : transport([this](raft::PeerResponse response) { enqueue(std::move(response)); }),
         node(
           storage,
           [this](raft::NodeId id, std::string_view address, const raft::PeerRequest& request) {
             transport.send(id, address, request);
           },
-          state_machine),
+          state_machine,
+          snapshot_interval),
         state_machine(state_machine),
         worker([this](std::stop_token stop) { run(stop); }) {}
 
@@ -212,8 +213,10 @@ struct NodeRuntime::Impl {
   std::jthread                worker;
 };
 
-NodeRuntime::NodeRuntime(raft::RaftStore& storage, raft::StateMachine& state_machine)
-    : impl_(std::make_unique<Impl>(storage, state_machine)) {}
+NodeRuntime::NodeRuntime(raft::RaftStore&    storage,
+                         raft::StateMachine& state_machine,
+                         raft::LogIndex      snapshot_interval)
+    : impl_(std::make_unique<Impl>(storage, state_machine, snapshot_interval)) {}
 
 NodeRuntime::~NodeRuntime() = default;
 

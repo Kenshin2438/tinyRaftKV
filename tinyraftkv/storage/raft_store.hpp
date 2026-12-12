@@ -29,8 +29,9 @@ class RocksDBRaftStore : public raft::RaftStore {
   [[nodiscard]] auto snapshot_metadata() const -> const std::optional<raft::SnapshotMetadata>& override;
   [[nodiscard]] auto snapshot_chunk(std::uint64_t offset, std::size_t max_bytes) const
     -> std::vector<std::byte> override;
-  void save_snapshot(const raft::Snapshot& snapshot) override;
-  void compact_prefix(raft::LogIndex last_included_index) override;
+  void               save_snapshot(const raft::Snapshot& snapshot) override;
+  void               compact_prefix(raft::LogIndex last_included_index) override;
+  [[nodiscard]] auto raft_state_bytes() const -> std::size_t;
 
  private:
   const raft::BootstrapConfig  bootstrap_;

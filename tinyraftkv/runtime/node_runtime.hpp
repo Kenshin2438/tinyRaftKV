@@ -29,7 +29,9 @@ using Result = std::expected<T, RequestError>;
 
 class NodeRuntime {
  public:
-  NodeRuntime(raft::RaftStore& storage, raft::StateMachine& state_machine);
+  NodeRuntime(raft::RaftStore&    storage,
+              raft::StateMachine& state_machine,
+              raft::LogIndex      snapshot_interval = raft::kDefaultSnapshotInterval);
   ~NodeRuntime();
 
   NodeRuntime(const NodeRuntime&)                    = delete;

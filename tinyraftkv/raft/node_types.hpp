@@ -8,6 +8,8 @@
 
 namespace tinyraftkv::raft {
 
+inline constexpr LogIndex kDefaultSnapshotInterval = 1000;
+
 struct BootstrapConfig {
   NodeId        id{0};
   PeerAddresses peers;

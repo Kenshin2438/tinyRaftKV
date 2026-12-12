@@ -32,7 +32,8 @@ class RaftLog {
     return index <= kMaxIndex && entry_term != 0 && entry_term <= sender_term;
   }
 
-  RaftLog(RaftStore& storage, StateMachine& state_machine) : storage_(storage), state_machine_(state_machine) {}
+  RaftLog(RaftStore& storage, StateMachine& state_machine, LogIndex snapshot_interval = kDefaultSnapshotInterval)
+      : storage_(storage), state_machine_(state_machine), snapshot_interval_(snapshot_interval) {}
 
   void               recover();
   [[nodiscard]] auto last_index() const -> LogIndex;
@@ -87,11 +88,12 @@ class RaftLog {
   [[nodiscard]] auto install_snapshot(const Snapshot& snapshot) -> bool;
 
  private:
-  RaftStore&    storage_;
-  StateMachine& state_machine_;
-  LogIndex      committed_{0};
-  LogIndex      applied_{0};
-  LogIndex      last_oversized_snapshot_index_{0};
+  RaftStore&     storage_;
+  StateMachine&  state_machine_;
+  const LogIndex snapshot_interval_;
+  LogIndex       committed_{0};
+  LogIndex       applied_{0};
+  LogIndex       last_oversized_snapshot_index_{0};
 
   std::map<Proposal, std::optional<kv::WriteResult>> proposals_;
 };

@@ -249,6 +249,18 @@ void RocksDBRaftStore::save_hard_state(HardState state) {
   rocksdb_io::put(*db_, records::kHardStateKey, records::encode_hard_state(state), "persist Raft hard state");
 }
 
+auto RocksDBRaftStore::raft_state_bytes() const -> std::size_t {
+  std::unique_ptr<rocksdb::Iterator> records_iterator{db_->NewIterator({})};
+  std::size_t                        bytes = 0;
+  for (records_iterator->SeekToFirst(); records_iterator->Valid(); records_iterator->Next()) {
+    if (records_iterator->key().ToStringView() != records::kSnapshotKey) {
+      bytes += records_iterator->key().size() + records_iterator->value().size();
+    }
+  }
+  rocksdb_io::require_ok(records_iterator->status(), "measure Raft state");
+  return bytes;
+}
+
 auto RocksDBRaftStore::last_log_index() const -> LogIndex {
   return std::max(last_stored_log_index_,
                   cached_snapshot_.has_value() ? cached_snapshot_->last_included_index : 0);
