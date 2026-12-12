@@ -1,5 +1,6 @@
 add_library(tinyraftkv_node STATIC
   kv/write_command.cpp
+  storage/kv_state_machine.cpp
   storage/raft_store.cpp
 )
 target_include_directories(tinyraftkv_node PUBLIC "${PROJECT_SOURCE_DIR}")
