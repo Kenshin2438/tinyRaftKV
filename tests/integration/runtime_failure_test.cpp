@@ -95,9 +95,10 @@ void interrupted_install() {
   };
   {
     storage::RocksDBRaftStore store{directory.path / "raft", config};
-    FailingInstall            state{directory.path / "kv"};
-    NodeRuntime               node{store, state};
-    const auto                failed = exchange(node, request);
+    store.append({.index = 1, .term = 1});
+    FailingInstall state{directory.path / "kv"};
+    NodeRuntime    node{store, state};
+    const auto     failed = exchange(node, request);
     check(!failed && failed.error().code == raft::ProposeError::kUnavailable,
           "failed installation was acknowledged");
     check(!exchange(node, request), "retry acknowledged a snapshot which was never installed");
@@ -118,6 +119,7 @@ void interrupted_install() {
   const auto  response = exchange(recovered, request);
   check(response && std::get<raft::InstallSnapshotResponse>(*response).done && state.applied_index() == 10,
         "restart did not finish installing the durable snapshot");
+  check(!store.entry_at(1), "recovery left compacted log records on disk");
 }
 
 }  // namespace

@@ -27,6 +27,8 @@ void RaftLog::recover() {
       }
       state_machine_.install_snapshot(boundary, stored->data);
     }
+    // 安装可能在状态机落盘后、旧前缀清理前中断。
+    storage_.compact_prefix(boundary);
   }
   applied_ = state_machine_.applied_index();
   if (applied_ > last_index()) {
