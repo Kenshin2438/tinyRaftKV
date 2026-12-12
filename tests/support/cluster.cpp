@@ -11,32 +11,33 @@
 
 namespace tinyraftkv::test {
 
-Cluster::Server::Server(std::vector<std::string> arguments) : arguments(std::move(arguments)) { start(); }
+ServerProcess::ServerProcess(std::vector<std::string> arguments) : arguments_(std::move(arguments)) { start(); }
 
-Cluster::Server::~Server() { stop(); }
+ServerProcess::~ServerProcess() { stop(); }
 
-void Cluster::Server::start() {
+void ServerProcess::start() {
+  check(!running() && !arguments_.empty(), "invalid server start");
   std::vector<char*> argv;
-  for (auto& argument : arguments) {
+  for (auto& argument : arguments_) {
     argv.push_back(argument.data());
   }
   argv.push_back(nullptr);
   pid_t     child;
   const int error = posix_spawn(&child, argv.front(), nullptr, nullptr, argv.data(), environ);
   if (error != 0) {
-    throw std::system_error(error, std::generic_category(), "launch " + arguments.front());
+    throw std::system_error(error, std::generic_category(), "launch " + arguments_.front());
   }
-  pid = child;
+  pid_ = child;
 }
 
-void Cluster::Server::stop() {
-  if (pid <= 0) {
+void ServerProcess::stop() {
+  if (!running()) {
     return;
   }
-  kill(pid, SIGKILL);
-  while (waitpid(pid, nullptr, 0) == -1 && errno == EINTR) {
+  kill(pid_, SIGKILL);
+  while (waitpid(pid_, nullptr, 0) == -1 && errno == EINTR) {
   }
-  pid = -1;
+  pid_ = -1;
 }
 
 Cluster::Cluster(std::string program, std::size_t voters) : program_(std::move(program)) {
@@ -91,7 +92,7 @@ auto Cluster::wait_for_leader() const -> raft::NodeId {
   eventually(
     [&] {
       for (const auto& [id, server] : servers_) {
-        if (server.pid <= 0) {
+        if (!server.running()) {
           continue;
         }
         const auto node = status(id);

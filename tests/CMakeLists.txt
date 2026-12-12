@@ -8,9 +8,12 @@ function(register_test name label timeout target)
 endfunction()
 
 function(register_lab target label)
+  if(target STREQUAL "kv_lab")
+    set(extra_args ${porcupine_checker} ${label})
+  endif()
   foreach(scenario IN LISTS ARGN)
     set(name ${label}_${scenario})
-    register_test(${name} mit 120 ${target} ${scenario})
+    register_test(${name} mit 120 ${target} ${scenario} ${extra_args})
     set_property(TEST ${name} APPEND PROPERTY LABELS ${label})
   endforeach()
 endfunction()
@@ -89,6 +92,16 @@ add_custom_command(
   VERBATIM
 )
 add_custom_target(porcupine_checker_build ALL DEPENDS ${porcupine_checker})
+add_executable(kv_lab integration/kv_lab.cpp)
+target_link_libraries(kv_lab PRIVATE test_cluster tinyraftkv_node tinyraftkv_proto nlohmann_json::nlohmann_json)
+add_dependencies(kv_lab porcupine_checker_build)
+register_lab(kv_lab kv-3a Basic Speed Concurrent Unreliable UnreliableOneKey OnePartition
+  ManyPartitionsOneClient ManyPartitionsManyClients PersistOneClient PersistConcurrent
+  PersistConcurrentUnreliable PersistPartition PersistPartitionUnreliable PersistPartitionUnreliableLinearizable)
+register_lab(kv_lab kv-3b SnapshotRPC SnapshotSize Speed SnapshotRecover SnapshotRecoverManyClients
+  SnapshotUnreliable SnapshotUnreliableRecover SnapshotUnreliableRecoverConcurrentPartition
+  SnapshotUnreliableRecoverConcurrentPartitionLinearizable)
+set_tests_properties(kv-3a_Speed kv-3b_Speed PROPERTIES RUN_SERIAL TRUE)
 add_test(NAME linearizability_model COMMAND ${GO_EXECUTABLE} test ./...)
 set_tests_properties(linearizability_model PROPERTIES
   LABELS correctness TIMEOUT 30 WORKING_DIRECTORY ${linearizability_directory})

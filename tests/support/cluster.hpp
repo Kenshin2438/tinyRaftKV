@@ -36,6 +36,22 @@ auto require(std::expected<T, client::ClientError> result) -> T {
   return *std::move(result);
 }
 
+class ServerProcess {
+ public:
+  explicit ServerProcess(std::vector<std::string> arguments);
+  ~ServerProcess();
+  ServerProcess(const ServerProcess&)                    = delete;
+  auto operator=(const ServerProcess&) -> ServerProcess& = delete;
+
+  void               start();
+  void               stop();
+  [[nodiscard]] bool running() const { return pid_ > 0; }
+
+ private:
+  std::vector<std::string> arguments_;
+  pid_t                    pid_{-1};
+};
+
 class Cluster {
  public:
   Cluster(std::string program, std::size_t voters);
@@ -48,24 +64,11 @@ class Cluster {
   void restart(raft::NodeId id);
 
  private:
-  struct Server {
-    explicit Server(std::vector<std::string> arguments);
-    ~Server();
-    Server(const Server&)                    = delete;
-    auto operator=(const Server&) -> Server& = delete;
-
-    void start();
-    void stop();
-
-    std::vector<std::string> arguments;
-    pid_t                    pid{-1};
-  };
-
   void launch(const raft::BootstrapConfig& config);
 
-  TestDirectory                  directory_;
-  std::string                    program_;
-  std::map<raft::NodeId, Server> servers_;
+  TestDirectory                         directory_;
+  std::string                           program_;
+  std::map<raft::NodeId, ServerProcess> servers_;
 };
 
 }  // namespace tinyraftkv::test
