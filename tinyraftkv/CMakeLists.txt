@@ -1,5 +1,6 @@
 add_library(tinyraftkv_node STATIC
   kv/write_command.cpp
+  raft/replicated_log.cpp
   storage/kv_state_machine.cpp
   storage/raft_store.cpp
 )
