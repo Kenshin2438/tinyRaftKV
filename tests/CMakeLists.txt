@@ -7,6 +7,24 @@ function(register_test name label timeout target)
   set_tests_properties(${name} PROPERTIES LABELS ${label} TIMEOUT ${timeout})
 endfunction()
 
+function(register_lab target label)
+  foreach(scenario IN LISTS ARGN)
+    set(name ${label}_${scenario})
+    register_test(${name} mit 120 ${target} ${scenario})
+    set_property(TEST ${name} APPEND PROPERTY LABELS ${label})
+  endforeach()
+endfunction()
+
+add_executable(raft_lab correctness/raft_lab.cpp)
+target_link_libraries(raft_lab PRIVATE tinyraftkv_node tinyraftkv_proto)
+register_lab(raft_lab raft-2a InitialElection ReElection ManyElections)
+register_lab(raft_lab raft-2b BasicAgree RPCBytes FailAgree FailNoAgree ConcurrentStarts Rejoin Backup Count)
+register_lab(raft_lab raft-2c Persist1 Persist2 Persist3 Figure8 UnreliableAgree Figure8Unreliable
+  ReliableChurn UnreliableChurn)
+register_lab(raft_lab raft-2d SnapshotBasic SnapshotInstall SnapshotInstallUnreliable SnapshotInstallCrash
+  SnapshotInstallUnCrash SnapshotAllCrash)
+register_test(raft_fast_backup_budget correctness 30 raft_lab FastBackupBudget)
+
 add_executable(bootstrap_config_test correctness/bootstrap_config_test.cpp)
 target_link_libraries(bootstrap_config_test PRIVATE tinyraftkv_node RocksDB::rocksdb)
 register_test(bootstrap_config_restart correctness 12 bootstrap_config_test)
