@@ -52,3 +52,7 @@ register_test(raft_exchange_under_load stress 30 raft_exchange_load_test ${serve
 add_executable(concurrent_writes_test stress/concurrent_writes_test.cpp)
 target_link_libraries(concurrent_writes_test PRIVATE test_cluster)
 register_test(concurrent_writes_survive_failover stress 30 concurrent_writes_test ${server})
+
+add_executable(kv_benchmark EXCLUDE_FROM_ALL performance/kv_benchmark.cpp)
+target_link_libraries(kv_benchmark PRIVATE test_cluster)
+add_custom_target(benchmark COMMAND kv_benchmark ${server} USES_TERMINAL)
