@@ -1,0 +1,8 @@
+function(register_test name label timeout target)
+  add_test(NAME ${name} COMMAND ${target} ${ARGN})
+  set_tests_properties(${name} PROPERTIES LABELS ${label} TIMEOUT ${timeout})
+endfunction()
+
+add_executable(bootstrap_config_test correctness/bootstrap_config_test.cpp)
+target_link_libraries(bootstrap_config_test PRIVATE tinyraftkv_node RocksDB::rocksdb)
+register_test(bootstrap_config_restart correctness 12 bootstrap_config_test)

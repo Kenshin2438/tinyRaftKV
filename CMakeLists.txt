@@ -13,5 +13,12 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(Protobuf CONFIG REQUIRED)
 find_package(gRPC CONFIG REQUIRED)
+find_package(RocksDB CONFIG REQUIRED)
 
 add_subdirectory(proto)
+add_subdirectory(tinyraftkv)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_subdirectory(tests)
+endif()
