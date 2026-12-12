@@ -1,3 +1,7 @@
+add_library(test_cluster STATIC support/cluster.cpp)
+target_link_libraries(test_cluster PUBLIC tinyraftkv_client)
+add_dependencies(test_cluster tinyraftkv_server)
+
 function(register_test name label timeout target)
   add_test(NAME ${name} COMMAND ${target} ${ARGN})
   set_tests_properties(${name} PROPERTIES LABELS ${label} TIMEOUT ${timeout})
@@ -33,3 +37,18 @@ register_test(runtime_storage_failure integration 12 runtime_failure_test)
 add_executable(raft_exchange_test integration/raft_exchange_test.cpp)
 target_link_libraries(raft_exchange_test PRIVATE tinyraftkv_node tinyraftkv_proto)
 register_test(raft_exchange_matches_request integration 12 raft_exchange_test)
+
+set(server $<TARGET_FILE:tinyraftkv_server>)
+add_executable(cluster_test integration/cluster_test.cpp)
+target_link_libraries(cluster_test PRIVATE test_cluster)
+register_test(snapshot_promotion integration 60 cluster_test ${server} snapshot)
+register_test(learner_joins_with_only_local_address integration 30 cluster_test ${server} local)
+register_test(learner_joins_via_follower integration 30 cluster_test ${server} follower)
+
+add_executable(raft_exchange_load_test stress/raft_exchange_load_test.cpp)
+target_link_libraries(raft_exchange_load_test PRIVATE test_cluster tinyraftkv_proto)
+register_test(raft_exchange_under_load stress 30 raft_exchange_load_test ${server})
+
+add_executable(concurrent_writes_test stress/concurrent_writes_test.cpp)
+target_link_libraries(concurrent_writes_test PRIVATE test_cluster)
+register_test(concurrent_writes_survive_failover stress 30 concurrent_writes_test ${server})
