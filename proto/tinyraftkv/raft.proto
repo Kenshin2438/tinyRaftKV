@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package tinyraftkv.proto;
+
+message LogEntry {
+  uint64 index = 1;
+  uint64 term = 2;
+  bytes command = 3;
+  map<uint64, string> configuration = 4;
+}
+
+message RequestVoteRequest {
+  uint64 term = 1;
+  uint64 candidate_id = 2;
+  uint64 last_log_index = 3;
+  uint64 last_log_term = 4;
+}
+
+message RequestVoteResponse {
+  uint64 term = 1;
+  uint64 voter_id = 2;
+  bool vote_granted = 3;
+}
+
+message AppendEntriesRequest {
+  uint64 term = 1;
+  uint64 leader_id = 2;
+  uint64 prev_log_index = 3;
+  uint64 prev_log_term = 4;
+  repeated LogEntry entries = 5;
+  uint64 leader_commit = 6;
+  uint64 read_id = 7;
+}
+
+message AppendEntriesResponse {
+  uint64 term = 1;
+  uint64 follower_id = 2;
+  bool success = 3;
+  uint64 match_index = 4;
+  uint64 read_id = 5;
+  uint64 rejected_prev_log_index = 6;
+  uint64 compacted_index = 7;
+}
+
+message InstallSnapshotRequest {
+  uint64 term = 1;
+  uint64 leader_id = 2;
+  uint64 last_included_index = 3;
+  uint64 last_included_term = 4;
+  map<uint64, string> configuration = 5;
+  uint64 offset = 6;
+  bytes data = 7;
+  bool done = 8;
+  uint64 transfer_generation = 9;
+}
+
+message InstallSnapshotResponse {
+  uint64 term = 1;
+  uint64 follower_id = 2;
+  bool success = 3;
+  bool done = 4;
+  uint64 match_index = 5;
+  uint64 next_offset = 6;
+  uint64 transfer_generation = 7;
+  uint64 request_offset = 8;
+}
+
+message PeerRequest {
+  oneof payload {
+    RequestVoteRequest vote = 1;
+    AppendEntriesRequest append = 2;
+    InstallSnapshotRequest snapshot = 3;
+  }
+  uint64 recipient_id = 4;
+}
+
+message PeerResponse {
+  oneof payload {
+    RequestVoteResponse vote = 1;
+    AppendEntriesResponse append = 2;
+    InstallSnapshotResponse snapshot = 3;
+  }
+}
+
+service RaftBus {
+  rpc Exchange(PeerRequest) returns (PeerResponse);
+}

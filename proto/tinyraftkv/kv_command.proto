@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package tinyraftkv.kv;
+
+message PutCommand {
+  string key = 1;
+  string value = 2;
+}
+
+message DeleteCommand {
+  string key = 1;
+}
+
+// 客户端 ID 须为 1 至 128 字节，序号须为正。
+// 同一会话的新写入须递增序号，重试须复用身份与载荷。
+message WriteIdentity {
+  string client_id = 1;
+  uint64 sequence = 2;
+}
+
+message Command {
+  oneof operation {
+    PutCommand put = 1;
+    DeleteCommand delete = 2;
+  }
+  WriteIdentity identity = 3;
+}

@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package tinyraftkv.kv;
+
+enum StatusCode {
+  STATUS_OK = 0;
+  STATUS_NOT_LEADER = 1;
+  STATUS_TIMEOUT = 2;
+  STATUS_ERROR = 3;
+  STATUS_STALE_REQUEST = 4;
+  STATUS_REQUEST_CONFLICT = 5;
+  STATUS_INVALID_REQUEST = 6;
+}
+
+message ResponseStatus {
+  StatusCode code = 1;
+  string message = 2;
+  uint64 leader_id = 3;
+  string leader_address = 4;
+}

@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package tinyraftkv.kv;
+
+import "tinyraftkv/kv_command.proto";
+import "tinyraftkv/response_status.proto";
+
+message WriteResponse {
+  ResponseStatus status = 1;
+}
+
+message GetRequest {
+  string key = 1;
+}
+
+message GetResponse {
+  ResponseStatus status = 1;
+  string value = 2;
+  bool found = 3;
+}
+
+service KV {
+  rpc Write(Command) returns (WriteResponse);
+  rpc Get(GetRequest) returns (GetResponse);
+}
