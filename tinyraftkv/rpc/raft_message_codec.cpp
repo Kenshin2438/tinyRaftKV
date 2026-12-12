@@ -118,6 +118,8 @@ struct EncodeResponse {
     append->set_read_id(response.read_id);
     append->set_rejected_prev_log_index(response.rejected_prev_log_index);
     append->set_compacted_index(response.compacted_index);
+    append->set_conflict_term(response.conflict_term);
+    append->set_conflict_index(response.conflict_index);
   }
 
   void operator()(const InstallSnapshotResponse& response) const {
@@ -211,9 +213,20 @@ auto decode(const proto::PeerRequest& request, const proto::PeerResponse& input)
         return std::nullopt;
       }
       const auto last = sent.prev_log_index() + sent.entries_size();
-      if (append.success() ? append.match_index() != last
-                           : append.rejected_prev_log_index() != sent.prev_log_index()) {
-        return std::nullopt;
+      if (append.success()) {
+        if (append.match_index() != last || append.rejected_prev_log_index() || append.compacted_index() ||
+            append.conflict_index() || append.conflict_term()) {
+          return std::nullopt;
+        }
+      } else {
+        const auto previous = sent.prev_log_index();
+        if (append.rejected_prev_log_index() != previous || append.match_index() ||
+            append.conflict_index() > previous || append.conflict_term() > append.term() ||
+            (append.conflict_term() &&
+             (!append.conflict_index() || append.conflict_term() == sent.prev_log_term())) ||
+            (append.compacted_index() && (append.compacted_index() <= previous || append.conflict_index()))) {
+          return std::nullopt;
+        }
       }
       return AppendEntriesResponse{
         .term                    = append.term(),
@@ -223,6 +236,8 @@ auto decode(const proto::PeerRequest& request, const proto::PeerResponse& input)
         .read_id                 = append.read_id(),
         .rejected_prev_log_index = append.rejected_prev_log_index(),
         .compacted_index         = append.compacted_index(),
+        .conflict_term           = append.conflict_term(),
+        .conflict_index          = append.conflict_index(),
       };
     }
     case proto::PeerResponse::kSnapshot: {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <functional>
 #include <map>
 #include <optional>
@@ -17,6 +18,7 @@ namespace tinyraftkv::raft {
 
 class Node {
  public:
+  static constexpr auto kTickInterval = std::chrono::milliseconds{10};
   using Send = std::move_only_function<void(NodeId, std::string_view, const PeerRequest&)>;
 
   Node(RaftStore& storage, Send send, StateMachine& state_machine);
@@ -44,7 +46,7 @@ class Node {
 
  private:
   static constexpr auto kElectionTimeoutTicks = 20U;
-  static constexpr auto kHeartbeatTicks       = 2U;
+  static constexpr auto kHeartbeatTicks       = std::chrono::milliseconds{100} / kTickInterval;
   static constexpr auto kAppendBytes          = 3UZ * 1024 * 1024;
 
   const BootstrapConfig& bootstrap_;
@@ -79,7 +81,7 @@ class Node {
     LogIndex next{0};
 
     void               acknowledge(LogIndex index);
-    [[nodiscard]] auto retry_after_rejection(LogIndex rejected_previous, LogIndex compacted_index) -> bool;
+    [[nodiscard]] auto retry_after_rejection(const AppendEntriesResponse& response, const RaftLog& log) -> bool;
   };
 
   auto handle(const AppendEntriesRequest& request) -> AppendEntriesResponse;

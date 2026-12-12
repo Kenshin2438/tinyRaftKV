@@ -41,6 +41,8 @@ struct AppendEntriesResponse {
   ReadId   read_id{0};
   LogIndex rejected_prev_log_index{0};
   LogIndex compacted_index{0};  // 前一日志索引低于跟随者快照边界时的拒绝提示。
+  Term     conflict_term{0};
+  LogIndex conflict_index{0};  // 冲突任期的首项，或缺失后缀的起点。
 };
 
 struct InstallSnapshotRequest {

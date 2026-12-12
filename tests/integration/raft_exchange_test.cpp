@@ -35,6 +35,16 @@ class Peer final : public proto::RaftBus::Service {
       case 4:
         append->set_follower_id(request->recipient_id() + 1);
         break;
+      case 6:
+        append->set_success(false);
+        append->set_match_index(0);
+        append->set_rejected_prev_log_index(request->append().prev_log_index());
+        append->set_conflict_index(request->append().prev_log_index() + 1);
+        break;
+      case 7:
+        append->set_conflict_term(1);
+        append->set_conflict_index(1);
+        break;
     }
     return grpc::Status::OK;
   }
@@ -62,7 +72,7 @@ void validate_replies() {
       invalid.set_value();
     }
   }};
-  for (raft::ReadId id = 1; id <= 5; ++id) {
+  for (raft::ReadId id = 1; id <= 7; ++id) {
     transport.send(2,
                    address,
                    raft::AppendEntriesRequest{

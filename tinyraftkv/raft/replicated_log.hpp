@@ -47,7 +47,11 @@ class RaftLog {
 
   struct AppendRejection {
     LogIndex compacted_index{0};
+    Term     conflict_term{0};
+    LogIndex conflict_index{0};
   };
+
+  [[nodiscard]] auto first_after_term(Term term) const -> LogIndex;
 
   // 配置须在截断后重建，再按新条目的追加顺序生效。
   [[nodiscard]] auto append_from_leader(LogIndex                     previous,

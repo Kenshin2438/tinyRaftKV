@@ -1,6 +1,7 @@
 #include "replicated_log.hpp"
 
 #include <algorithm>
+#include <numeric>
 #include <stdexcept>
 #include <utility>
 
@@ -50,6 +51,21 @@ auto RaftLog::term_at(LogIndex index) const -> Term {
 
 auto RaftLog::committed_term() const -> Term { return term_at(committed_); }
 
+auto RaftLog::first_after_term(Term term) const -> LogIndex {
+  const auto& snapshot = snapshot_metadata();
+  LogIndex    first    = snapshot ? snapshot->last_included_index : 1;
+  auto        end      = next_index();
+  while (first < end) {
+    const auto middle = std::midpoint(first, end);
+    if (term_at(middle) <= term) {
+      first = middle + 1;
+    } else {
+      end = middle;
+    }
+  }
+  return first;
+}
+
 auto RaftLog::append_from_leader(LogIndex                     previous,
                                  Term                         previous_term,
                                  std::span<const LogEntry>    entries,
@@ -58,19 +74,23 @@ auto RaftLog::append_from_leader(LogIndex                     previous,
   -> std::expected<LogIndex, AppendRejection> {
   const auto& snapshot  = snapshot_metadata();
   const auto  compacted = snapshot ? snapshot->last_included_index : 0;
+  if (previous < compacted) {
+    return std::unexpected(AppendRejection{.compacted_index = compacted});
+  }
   if (previous != 0) {
     const auto entry = storage_.entry_at(previous);
-    if (!entry || entry->term != previous_term) {
-      return std::unexpected(AppendRejection{.compacted_index = previous < compacted ? compacted : 0});
+    if (!entry) {
+      return std::unexpected(AppendRejection{.conflict_index = next_index()});
+    }
+    if (entry->term != previous_term) {
+      return std::unexpected(
+        AppendRejection{.conflict_term = entry->term, .conflict_index = first_after_term(entry->term - 1)});
     }
   }
   if (entries.empty()) {
     return previous;
   }
   for (const auto& entry : entries) {
-    if (entry.index < compacted) {
-      continue;
-    }
     const auto existing = storage_.entry_at(entry.index);
     if (existing && existing->term == entry.term) {
       continue;

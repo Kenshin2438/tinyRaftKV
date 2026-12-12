@@ -136,6 +136,44 @@ void replace_only_the_uncommitted_suffix() {
         "replacement did not truncate and commit through the matched index");
 }
 
+void conflict_hints_respect_snapshot_boundary() {
+  const test::TestDirectory directory;
+  Follower                  follower{directory.path};
+  const auto                initial = follower.append({
+    .term      = 4,
+    .leader_id = 1,
+    .entries   = {{.index = 1, .term = 1},
+                  {.index = 2, .term = 2},
+                  {.index = 3, .term = 2},
+                  {.index = 4, .term = 2},
+                  {.index = 5, .term = 3}},
+  });
+  check(initial.success, "could not seed follower log");
+  auto probe = [&](raft::LogIndex index, raft::Term term) {
+    return follower.append({.term = 4, .leader_id = 1, .prev_log_index = index, .prev_log_term = term});
+  };
+  const auto missing = probe(100, 4);
+  check(!missing.success && missing.conflict_index == 6 && !missing.conflict_term, "wrong missing suffix hint");
+  const auto conflict = probe(4, 3);
+  check(!conflict.success && conflict.conflict_term == 2 && conflict.conflict_index == 2, "wrong term boundary");
+  const raft::InstallSnapshotRequest snapshot{
+    .term                = 4,
+    .leader_id           = 1,
+    .last_included_index = 3,
+    .last_included_term  = 2,
+    .configuration       = kFollowerConfig.peers,
+    .data                = follower.state.snapshot(),
+    .done                = true,
+    .transfer_generation = 1,
+  };
+  check(std::get<raft::InstallSnapshotResponse>(follower.node.receive(snapshot)).done, "snapshot not installed");
+  const auto compacted = probe(4, 3);
+  check(!compacted.success && compacted.conflict_term == 2 && compacted.conflict_index == 3,
+        "hint points into the compacted prefix");
+  const auto stale = follower.append({.term = 4, .leader_id = 1, .entries = {{.index = 1, .term = 4}}});
+  check(!stale.success && stale.compacted_index == 3, "acknowledged a prefix hidden by the snapshot");
+}
+
 void reject_decreasing_terms_before_appending() {
   const test::TestDirectory directory;
   Follower                  follower{directory.path};
@@ -163,6 +201,7 @@ int main(int argc, char** argv) {
     check(scenario == "append", "unknown scenario");
     committed_prefix_survives_conflict();
     snapshot_protects_compacted_prefix();
+    conflict_hints_respect_snapshot_boundary();
     replace_only_the_uncommitted_suffix();
     reject_decreasing_terms_before_appending();
   });

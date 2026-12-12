@@ -40,6 +40,8 @@ message AppendEntriesResponse {
   uint64 read_id = 5;
   uint64 rejected_prev_log_index = 6;
   uint64 compacted_index = 7;
+  uint64 conflict_term = 8;
+  uint64 conflict_index = 9;
 }
 
 message InstallSnapshotRequest {

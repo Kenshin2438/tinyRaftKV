@@ -20,7 +20,7 @@ namespace tinyraftkv::runtime {
 namespace {
 
 using Clock                  = std::chrono::steady_clock;
-constexpr auto kTickInterval = std::chrono::milliseconds{10};
+constexpr auto kTickInterval = raft::Node::kTickInterval;
 
 template <typename T>
 using Attempt = std::optional<Result<T>>;

@@ -36,36 +36,44 @@ void Node::ReplicationProgress::acknowledge(LogIndex index) {
   }
 }
 
-auto Node::ReplicationProgress::retry_after_rejection(LogIndex rejected_previous, LogIndex compacted_index)
+auto Node::ReplicationProgress::retry_after_rejection(const AppendEntriesResponse& response, const RaftLog& log)
   -> bool {
-  if (compacted_index > rejected_previous) {
-    // 压缩提示只用于探查，不代表前缀匹配。
-    if (compacted_index <= matched) {
-      return false;
-    }
-    next = compacted_index + 1;
-    return true;
-  }
-  // 零也可作为初始重试提示；已有确认进度时才忽略过期的拒绝。
-  if (matched != 0 && rejected_previous <= matched) {
+  const auto previous = response.rejected_prev_log_index;
+  if (previous > log.last_index() || (matched != 0 && previous <= matched)) {
     return false;
   }
-  if (rejected_previous == 0) {
-    next = next > 1 ? next - 1 : 1;
-  } else {
-    next = std::min(next, rejected_previous);
+  // 压缩提示只用于探查，不代表前缀匹配。
+  if (response.compacted_index > previous && response.compacted_index <= log.last_index()) {
+    next = response.compacted_index + 1;
+    return true;
   }
+  if (previous == 0) {
+    return false;
+  }
+  auto retry = previous;
+  if (response.conflict_index > 0 && response.conflict_index <= previous) {
+    retry = response.conflict_index;
+    if (response.conflict_term != 0) {
+      const auto after = log.first_after_term(response.conflict_term);
+      if (after <= previous && log.term_at(after - 1) == response.conflict_term) {
+        retry = after;
+      }
+    }
+  }
+  next = std::max(matched + 1, std::min(retry, next));
   return true;
 }
 
 auto Node::handle(const AppendEntriesRequest& request) -> AppendEntriesResponse {
-  const auto reject = [&](LogIndex compacted_index = 0) -> AppendEntriesResponse {
+  const auto reject = [&](RaftLog::AppendRejection hint = {}) -> AppendEntriesResponse {
     return {
       .term                    = current_term_,
       .follower_id             = bootstrap_.id,
       .read_id                 = request.read_id,
       .rejected_prev_log_index = request.prev_log_index,
-      .compacted_index         = compacted_index,
+      .compacted_index         = hint.compacted_index,
+      .conflict_term           = hint.conflict_term,
+      .conflict_index          = hint.conflict_index,
     };
   };
 
@@ -88,7 +96,7 @@ auto Node::handle(const AppendEntriesRequest& request) -> AppendEntriesResponse 
     [this] { rebuild_configuration(); },
     [this](const LogEntry& entry) { apply_configuration(entry); });
   if (!matched) {
-    return reject(matched.error().compacted_index);
+    return reject(matched.error());
   }
   log_.commit_from_leader(request.leader_commit, *matched);
   apply_committed_entries();
@@ -125,13 +133,8 @@ void Node::handle(const AppendEntriesResponse& response) {
 }
 
 void Node::handle_append_rejection(const AppendEntriesResponse& response) {
-  auto&    progress        = replication_progress_[response.follower_id];
-  LogIndex compacted_index = 0;
-  if (response.compacted_index > response.rejected_prev_log_index &&
-      response.compacted_index <= log_.last_index()) {
-    compacted_index = response.compacted_index;
-  }
-  if (!progress.retry_after_rejection(response.rejected_prev_log_index, compacted_index)) {
+  auto& progress = replication_progress_[response.follower_id];
+  if (!progress.retry_after_rejection(response, log_)) {
     return;
   }
   send_entries_to(response.follower_id, membership_.contains(response.follower_id) ? response.read_id : 0);
