@@ -71,6 +71,7 @@ add_executable(concurrent_writes_test stress/concurrent_writes_test.cpp)
 target_link_libraries(concurrent_writes_test PRIVATE test_cluster)
 register_test(concurrent_writes_survive_failover stress 30 concurrent_writes_test ${server})
 
+find_package(nlohmann_json CONFIG REQUIRED)
 find_program(GO_EXECUTABLE NAMES go REQUIRED)
 set(linearizability_directory ${CMAKE_CURRENT_SOURCE_DIR}/linearizability)
 set(porcupine_checker ${CMAKE_CURRENT_BINARY_DIR}/porcupine_checker)
@@ -90,6 +91,15 @@ add_custom_target(porcupine_checker_build ALL DEPENDS ${porcupine_checker})
 add_test(NAME linearizability_model COMMAND ${GO_EXECUTABLE} test ./...)
 set_tests_properties(linearizability_model PROPERTIES
   LABELS correctness TIMEOUT 30 WORKING_DIRECTORY ${linearizability_directory})
+
+add_executable(randomized_fault_test stress/randomized_fault_test.cpp)
+target_link_libraries(randomized_fault_test PRIVATE tinyraftkv_node tinyraftkv_proto nlohmann_json::nlohmann_json)
+add_dependencies(randomized_fault_test porcupine_checker_build)
+foreach(seed IN ITEMS 7 29 61)
+  register_test(
+    randomized_fault_seed_${seed} stress 90 randomized_fault_test
+    ${porcupine_checker} ${seed} ${CMAKE_CURRENT_BINARY_DIR}/randomized-fault-histories)
+endforeach()
 
 add_executable(kv_benchmark EXCLUDE_FROM_ALL performance/kv_benchmark.cpp)
 target_link_libraries(kv_benchmark PRIVATE test_cluster)

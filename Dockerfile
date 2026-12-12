@@ -2,7 +2,7 @@ FROM quay.io/archlinux/archlinux:latest
 
 RUN pacman -Syu --noconfirm --needed \
       gcc cmake ninja make \
-      protobuf grpc rocksdb argparse go \
+      protobuf grpc rocksdb argparse go nlohmann-json \
     && pacman -Scc --noconfirm
 
 WORKDIR /workspace/tinyRaftKV
