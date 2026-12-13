@@ -413,7 +413,7 @@ class RandomizedScenario {
     const auto& faults = cluster_.statistics();
     std::println(
       "seed={} writes={} reads={} unknown_writes={} requests={} responses={} drops={} duplicates={} crashes={} "
-      "restarts={}",
+      "restarts={} delayed={} partition_drops={}",
       seed_,
       acknowledged_writes_,
       completed_reads_,
@@ -423,7 +423,9 @@ class RandomizedScenario {
       faults.dropped,
       faults.duplicates_delivered,
       faults.crashes,
-      faults.restarts);
+      faults.restarts,
+      faults.delayed_messages,
+      faults.partition_drops);
   }
 
   static auto operation_name(OperationKind kind) -> std::string_view {

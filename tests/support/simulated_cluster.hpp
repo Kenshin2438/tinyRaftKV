@@ -37,6 +37,7 @@ struct FaultStatistics {
   std::uint64_t                 requests_delivered{0};
   std::uint64_t                 responses_delivered{0};
   std::uint64_t                 dropped{0};
+  std::uint64_t                 delayed_messages{0};
   std::uint64_t                 duplicates_delivered{0};
   std::uint64_t                 partition_drops{0};
   std::uint64_t                 crashes{0};
@@ -263,6 +264,7 @@ class SimulatedCluster {
     if (delayed) {
       delay += 100;
     }
+    if (delay > 0) ++statistics_.delayed_messages;
     network_.push_back(Message{sender, recipient, current_tick_ + delay, false, payload, delayed});
     if (network_faults_ && chance(6)) {
       network_.push_back(Message{sender, recipient, current_tick_ + delay, true, payload, delayed});
