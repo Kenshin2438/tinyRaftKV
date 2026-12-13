@@ -118,3 +118,8 @@ endforeach()
 add_executable(kv_benchmark EXCLUDE_FROM_ALL performance/kv_benchmark.cpp)
 target_link_libraries(kv_benchmark PRIVATE test_cluster)
 add_custom_target(benchmark COMMAND kv_benchmark ${server} USES_TERMINAL)
+add_custom_target(benchmark_matrix COMMAND kv_benchmark ${server} matrix USES_TERMINAL)
+
+add_executable(failover_benchmark EXCLUDE_FROM_ALL performance/failover_benchmark.cpp)
+target_link_libraries(failover_benchmark PRIVATE test_cluster)
+add_custom_target(benchmark_failover COMMAND failover_benchmark ${server} USES_TERMINAL)
