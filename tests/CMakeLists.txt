@@ -123,3 +123,11 @@ add_custom_target(benchmark_matrix COMMAND kv_benchmark ${server} matrix USES_TE
 add_executable(failover_benchmark EXCLUDE_FROM_ALL performance/failover_benchmark.cpp)
 target_link_libraries(failover_benchmark PRIVATE test_cluster)
 add_custom_target(benchmark_failover COMMAND failover_benchmark ${server} USES_TERMINAL)
+
+add_executable(compaction_benchmark EXCLUDE_FROM_ALL performance/compaction_benchmark.cpp)
+target_link_libraries(compaction_benchmark PRIVATE tinyraftkv_node tinyraftkv_proto RocksDB::rocksdb)
+add_custom_target(benchmark_compaction COMMAND compaction_benchmark USES_TERMINAL)
+
+add_executable(snapshot_benchmark EXCLUDE_FROM_ALL performance/snapshot_benchmark.cpp)
+target_link_libraries(snapshot_benchmark PRIVATE test_cluster tinyraftkv_node tinyraftkv_proto)
+add_custom_target(benchmark_snapshot COMMAND snapshot_benchmark ${server} USES_TERMINAL)

@@ -12,13 +12,13 @@
 #include <string>
 #include <string_view>
 #include <tinyraftkv/binary_encoding.hpp>
+#include <tinyraftkv/storage/raft_records.hpp>
 #include <tinyraftkv/storage/raft_store.hpp>
 #include <tinyraftkv/storage/rocksdb_io.hpp>
 #include <utility>
 #include <vector>
 
 namespace tinyraftkv::storage {
-namespace {
 
 using raft::BootstrapConfig;
 using raft::HardState;
@@ -30,6 +30,7 @@ using raft::Snapshot;
 using raft::SnapshotMetadata;
 
 namespace raft_records {
+namespace {
 
 using encoding::Cursor;
 using encoding::kU64Bytes;
@@ -85,8 +86,6 @@ auto encode_bootstrap(const BootstrapConfig& bootstrap) -> std::string {
   return encoded;
 }
 
-auto log_key(LogIndex index) -> std::string { return kLogPrefix + encoding::encode_u64(index); }
-
 auto log_key_index(std::string_view key) -> std::optional<LogIndex> {
   if (key.size() != 1 + kU64Bytes || key.front() != kLogPrefix) {
     return std::nullopt;
@@ -107,14 +106,6 @@ auto decode_hard_state(std::string_view encoded) -> HardState {
   }
   Cursor cursor{encoded};
   return {.term = read_u64(cursor, corruption), .voted_for = read_u64(cursor, corruption)};
-}
-
-auto encode_entry(const LogEntry& entry) -> std::string {
-  auto encoded  = encoding::encode_u64(entry.term);
-  encoded      += encoding::encode_u64(entry.command.size());
-  encoded.append(encoding::byte_view(entry.command));
-  append_peers(encoded, entry.configuration);
-  return encoded;
 }
 
 auto decode_entry(LogIndex index, std::string_view encoded) -> LogEntry {
@@ -165,8 +156,21 @@ auto decode_snapshot_record(std::string_view encoded) -> SnapshotRecordView {
   return {.metadata = std::move(metadata), .payload = cursor.remaining()};
 }
 
+}  // namespace
+
+auto log_key(LogIndex index) -> std::string { return kLogPrefix + encoding::encode_u64(index); }
+
+auto encode_entry(const LogEntry& entry) -> std::string {
+  auto encoded  = encoding::encode_u64(entry.term);
+  encoded      += encoding::encode_u64(entry.command.size());
+  encoded.append(encoding::byte_view(entry.command));
+  append_peers(encoded, entry.configuration);
+  return encoded;
+}
+
 }  // namespace raft_records
 
+namespace {
 namespace records = raft_records;
 using rocksdb_io::require_ok;
 
